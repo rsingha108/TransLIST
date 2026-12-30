@@ -10,6 +10,7 @@ import flair, torch
 flair.device = torch.device('cpu') 
 
 import argparse
+import functools
 parser = argparse.ArgumentParser()
 parser.add_argument('--dataset', type=str, required=True)
 args = parser.parse_args()
@@ -87,6 +88,9 @@ logits_fl_new = logits_fl
 
 with open(lang_model_path,'rb') as f:
     language_model = pickle.load(f)
+
+# Remember the score of a word that was already looked up. The results are the same, only faster.
+language_model.calculate_perplexity = functools.lru_cache(maxsize=None)(language_model.calculate_perplexity)
 
 
 df = pd.DataFrame(pd.read_csv(lrec_data_path))

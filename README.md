@@ -1,124 +1,163 @@
-# TransLIST : A Transformer-Based Linguistically Informed Sanskrit Tokenizer
+# TransLIST: A Transformer-Based Linguistically Informed Sanskrit Tokenizer
 
-Official code for the paper ["TransLIST : A Transformer-Based Linguistically Informed Sanskrit Tokenizer](https://arxiv.org/abs/2210.11753). If you use this code please cite our paper.
+Official code for the paper [TransLIST: A Transformer-Based Linguistically Informed Sanskrit Tokenizer](https://arxiv.org/abs/2210.11753) (Findings of EMNLP 2022). TransLIST splits a Sanskrit sentence written with sandhi into its separate words. If you use this code, please [cite our paper](#citation).
 
-## Requirements
-* Python 3.7.3
-* Pytorch 1.5.0
-* CUDA 9.2
+**Contents:** [What do you want to do?](#what-do-you-want-to-do) · [Install](#1-install) · [Get the files](#2-get-the-files) · [Test our models](#3-test-our-trained-models) · [Train](#4-train-your-own-model) · [Try your own sentence](#5-try-your-own-sentence) · [Problems](#common-problems) · [Citation](#citation)
 
+## What do you want to do?
 
-## Installation
-Create an environment using the `tlat0.yml` file given in the root directory.
-```
- conda env create -f tlat0.yml
- conda activate tlat0
- bash requirements.sh [PATH to your conda environments] (e.g. ~/anaconda3/envs)
- ```
-In case you are not able to run `requirements.sh`; complete the following steps manually. Replace the files `tester.py`, `dataset.py`, `metrics.py` and `crf.py` as per the files given in `fastnlp-copy` directory inside the root directory. You can find the paths of these files at:
-```
-tlat0/lib/python3.7/site-packages/fastNLP/core --> 'tester.py', 'dataset.py', 'metrics.py'
-tlat0/lib/python3.7/site-packages/fastNLP/modules/decoder --> 'crf.py'
-```
+| Goal | What to follow |
+|---|---|
+| Get the paper's results with our trained models | Steps 1, 2 and 3. No GPU needed |
+| Train TransLIST yourself, for example as a baseline | Steps 1, 2 and 4. GPU needed |
+| Split your own sentence | Steps 1, 2 and 5 |
 
-## Datasets
-We have used two datasets: (1) [`SIGHUM`](https://zenodo.org/record/803508#.YRdZ43UzaXJ) (2) [`Hackathon`](https://sanskritpanini.github.io/dataset.html)
+There are two kinds of model, each on two datasets, so four settings:
 
-## Setup
-Download [these](https://drive.google.com/drive/folders/1SCU_MwzePYai0ymAE3B5xuC8JhBZlxMd?usp=sharing) required files and keep them in root directory, then run ```bash setup.sh```
+| Setting | Setup script | Trained model | Path ranking |
+|---|---|---|---|
+| SIGHUM, SHR (best) | `set_sighum_shr.sh` | `best_sighum_shr2` | yes |
+| SIGHUM, n-gram | `set_sighum_ngram.sh` | `best_sighum_ngram2` | no |
+| Hackathon, SHR | `set_hack_shr.sh` | `best_hack_shr2` | yes |
+| Hackathon, n-gram | `set_hack_ngram.sh` | `best_hack_ngram2` | no |
 
-## How to train Models?
-We propose 2 model variants:`SHR` and `Ngram` on two datasets: `SIGHUM` and `Hackathon`. The total of 4 settings are as follows
+* **SHR** uses candidate words from the [Sanskrit Heritage Reader](https://sanskrit.inria.fr/). **N-gram** needs no outside tool.
+* **Path ranking** is the paper's PRCP module, which corrects the model's output using the sentence graphs. The code calls it constrained inference (`constrained_inference.py`).
 
-1. Training "SIGHUM Translist Ngram" : 
+## 1. Install
 
-	Run ```bash set_sighum_ngram.sh [PATH to your conda environments]``` in the root directory or do the following modifications manually,
-	- Place SIGHUM data in sktWS folder ( from root/sktWS dir run : ```cp SIGHUM/* .``` )
-	- tlat0/.../fastNLP/core/dataset.py : line 310 : ```setting = "sighum-ngram"```
-	- Use the embeddings in the SIGHUM_embeds folder. (from root dir run : ```cp SIGHUM_embeds/* .```)
-	
-	Next:
-	- From V0 directory run : ```python flat_main_bigram.py --status train --batch 4```
-	- Rename saved model in V0/saved_model
+You need Linux and conda. The code uses **Python 3.7, PyTorch 1.5.0 and fastNLP 0.5.0**. Newer versions will not work.
 
-
-2. Training "SIGHUM Translist SHR"
-	
-	Run ```bash set_sighum_shr.sh [PATH to your conda environments]``` in the root directory or do the following modifications manually,
-	- Place SIGHUM data in sktWS folder ( from root/sktWS dir run : ```cp SIGHUM/* .``` )
-	- tlat0/.../fastNLP/core/dataset.py : line 310 : ```setting = "sighum-shr"```
-	- Use the embeddings in the SIGHUM_embeds folder. (from root dir run : ```cp SIGHUM_embeds/* .```)
-	
-	Next:
-	- From V0 directory run : ```python flat_main_bigram.py --status train --batch 8```
-	- Rename saved model in V0/saved_model
-	
-3. Training "Hackathon Translist Ngram"
-	
-	Run ```bash set_hack_ngram.sh [PATH to your conda environments]``` in the root directory or do the following modifications manually,
-	- Place Hackathon data in sktWS ( from root/sktWS dir run : ```cp hackathon/* .``` )
-	- tlat0/.../fastNLP/core/dataset.py : line 310 : ```setting = "hack-ngram"```
-	- Use the embeddings in the Hackathon_data/embeds folder. (from root dir run : ```cp Hackathon_data/embeds/* .```)
-	
-	Next:
-	- From V0 directory run : ```python flat_main_bigram.py --status train --batch 4```
-	- Rename saved model in V0/saved_model
-
-4. Training "Hackathon Translist SHR"
-	
-	Run ```bash set_hack_shr.sh [PATH to your conda environments]``` or do manually...
-	- Place Hackathon data in sktWS ( from root/sktWS dir run : ```cp hackathon/* .``` )
-	- tlat0/.../fastNLP/core/dataset.py : line 310 : ```setting = "hack-shr"```
-	- Use the embeddings in the Hackathon_data/embeds folder. (from root dir run : ```cp Hackathon_data/embeds/* .```)
-	
-	Next:
-	- From V0 directory run : ```python flat_main_bigram.py --status train --batch 8```
-	- Rename saved model in V0/saved_model
-
-    
-## Inference
-Note that we also call our `Path Ranking for Corrupted Predictions (PRCP)` module as `Constrained Inference (CI)` module. Please note that for all the 4 settings; we share our pretrained models in [saved_models](https://drive.google.com/file/d/11RP9TqrO3-dUuPSCNa9GWEGOPcaFVv1h/view?usp=sharing).
-
-1. Testing "SIGHUM Translist Ngram" :
-	
-	Run ```bash set_sighum_ngram.sh [PATH to your conda environments]```
-	- From V0 run ```python flat_main_bigram.py --status test --test_model best_sighum_ngram2```
-	- Don't run CI (not applicable in this case)
-    
-2. Testing "SIGHUM Translist SHR" :
-	
-	Run ```bash set_sighum_shr.sh [PATH to your conda environments]```
-	- From V0 run ```python flat_main_bigram.py --status test --test_model best_sighum_shr2```
-	- Run CI from root dir : ```python constrained_inference.py --dataset sighum```
-
-3. Testing "Hackathon Translist Ngram" :
-	
-	Run ```bash set_hack_ngram.sh [PATH to your conda environments]```
-	- From V0 run ```python flat_main_bigram.py --status test --test_model best_hack_ngram2```
-	- don't run CI (not applicable in this case)
-    
-4. Testing "Hackathon Translist SHR" :
-	
-	Run ```bash set_hack_shr.sh [PATH to your conda environments]```
-	- From V0 run ```python flat_main_bigram.py --status test --test_model best_hack_shr2```
-	- run CI from root dir : ```python constrained_inference.py --dataset hackathon``` 
-
-		
-## Interactive Mode 
-In interactive mode, the user can provide any sentence and the associated graphml file will be generated by scraping the SHR on the fly. The graphml file will then be converted to lattice and a pretrained model `best_sighum_shr2` will give its prediction on the sentence. Finally, Constrained Inference will be applied and it will output the segmented sentence. From root/V0 directory, run the following script.
-
-```
-python interactive_module.py --sentence="[YOUR SENTENCE HERE]" (Sentence expected to be in SLP format)
+```bash
+git clone https://github.com/rsingha108/TransLIST
+cd TransLIST
+conda create -n tlat0 -c conda-forge python=3.7 pip
+conda activate tlat0
+pip install -r requirements.txt
 ```
 
-Demo example is illustrated below. 
+Then replace four fastNLP files with our versions. Give the folder that holds your conda environments:
+
+```bash
+bash requirements.sh ~/anaconda3/envs
 ```
+
+This copies `tester.py`, `dataset.py`, `metrics.py` and `crf.py` from `fastnlp-copy` into the installed fastNLP. `tlat0.yml` lists the exact environment that we used in 2022.
+
+## 2. Get the files
+
+Put the zip files in the main `TransLIST` folder. Do not unzip them yourself.
+
+| File | Where | Needed for |
+|---|---|---|
+| `sktWS.zip` | [our Drive folder](https://drive.google.com/drive/folders/1SCU_MwzePYai0ymAE3B5xuC8JhBZlxMd?usp=sharing) | everything (train, dev and test sentences) |
+| `saved_models.zip` | our Drive folder | everything (the four trained models) |
+| `SIGHUM_SHR_Lattices.zip` | our Drive folder | SIGHUM, SHR |
+| `SIGHUM_Ngram_Lattices.zip` | our Drive folder | SIGHUM, n-gram |
+| `Hack_Lattices.zip` | our Drive folder | Hackathon |
+| `skt.zip` (651 MB) | [the SIGHUM dataset on Zenodo](https://zenodo.org/records/803508) | path ranking on SIGHUM (the sentence graphs) |
+
+Then run these two commands:
+
+```bash
+bash setup.sh
+python make_embeddings.py V0/saved_models/best_sighum_shr2 SIGHUM_embeds
+```
+
+For Hackathon, also run:
+
+```bash
+python make_embeddings.py V0/saved_models/best_hack_shr2 Hackathon_data/embeds
+```
+
+**About the embeddings.** `make_embeddings.py` takes the original list of characters, bigrams and words from a trained model and gives each one a random starting vector. The 2022 embedding files are no longer in the Drive folder. They were also started at random (see `embedding_gen.py`) and learned during training, so there is no pretrained vector file to look for. Our trained models carry their own weights, so these random vectors do not affect their test scores.
+
+**About the Hackathon graphs.** The graphs for path ranking on Hackathon (`Hackathon_data.zip`) are not in the Drive folder at the moment. You can test and train both Hackathon models without them, but not run path ranking on Hackathon.
+
+## 3. Test our trained models
+
+These are the steps for the best model, **SIGHUM, SHR**:
+
+```bash
+# from the main TransLIST folder
+bash set_sighum_shr.sh ~/anaconda3/envs
+
+cd V0
+python flat_main_bigram.py --status test --test_model best_sighum_shr2 --device cpu
+cd ..
+
+python constrained_inference.py --dataset sighum
+```
+
+The first Python command prints the scores before path ranking, and the second prints them after it. Each takes roughly 15 minutes on a CPU. For a GPU, use `--device 0` in place of `--device cpu`.
+
+For another setting, change the setup script and the model name using the table at the top. Skip `constrained_inference.py` for the n-gram models.
+
+### Scores to expect
+
+| Setting | Precision | Recall | F1 | Perfect match |
+|---|---:|---:|---:|---:|
+| SIGHUM, n-gram | 96.98 | 96.78 | 96.88 | 86.52 |
+| SIGHUM, SHR, before path ranking | 97.79 | 97.46 | 97.62 | 88.86 |
+| **SIGHUM, SHR, after path ranking** | **98.81** | **98.93** | **98.87** | **93.98** |
+| Hackathon, n-gram | 96.69 | 95.74 | 96.21 | 79.29 |
+| Hackathon, SHR, before path ranking | 96.63 | 95.70 | 96.16 | 78.94 |
+| Hackathon, SHR, after path ranking | 97.78 | 97.44 | 97.61 | 85.48 |
+
+The code calls the last column accuracy: the share of sentences that are fully correct. Your scores can differ by about 0.1, because Python orders words differently on each run. Put `PYTHONHASHSEED=0` before a command to get the same result every time.
+
+We re-ran the three SIGHUM rows in December 2026 with the steps above, and F1 matched within 0.05.
+
+## 4. Train your own model
+
+Run the setup script for your setting from the main folder, then train from `V0`:
+
+```bash
+bash set_sighum_shr.sh ~/anaconda3/envs
+cd V0
+python flat_main_bigram.py --status train --batch 8 --device 0
+```
+
+| Setting | Setup script | Batch size |
+|---|---|---|
+| SIGHUM, SHR | `set_sighum_shr.sh` | `--batch 8` |
+| SIGHUM, n-gram | `set_sighum_ngram.sh` | `--batch 4` |
+| Hackathon, SHR | `set_hack_shr.sh` | `--batch 8` |
+| Hackathon, n-gram | `set_hack_ngram.sh` | `--batch 4` |
+
+The trained model is saved in `V0/saved_models`. Rename it, then test it as in step 3 with its new name after `--test_model`. Scores vary a little from one training run to the next.
+
+**What the setup scripts do,** in case you want to do it by hand: they copy the dataset into `sktWS`, copy the embeddings into the main folder, and set `setting` on line 310 of the installed `fastNLP/core/dataset.py` to `sighum-shr`, `sighum-ngram`, `hack-shr` or `hack-ngram`.
+
+## 5. Try your own sentence
+
+This gets the candidate words for your sentence from the Sanskrit Heritage Reader website, so it needs an internet connection. Write the sentence in [SLP1](https://en.wikipedia.org/wiki/SLP1).
+
+```bash
+cd V0
 python interactive_module.py --sentence="ahaM sOBapateH senAm AyasEr BujagEr iva"
-Output : 
-inp_data_i :  ['ahaM', 'sOBapateH', 'senAm', 'AyasEr', 'BujagEr', 'iva']
-Model prediction :  ['aham', 'sOBa_pateH', 'senAm', 'AyasEH', 'BujagEH', 'iva']
+```
+
+```
 Final Segmentation :  aham sOBa pateH senAm AyasEH BujagEH iva
 ```
+
+## Common problems
+
+| What you see | What to do |
+|---|---|
+| `skt.char.vec` or another `.vec` file is not found | Run `make_embeddings.py` (step 2), then the setup script again |
+| A `.graphml` file is not found | Put `skt.zip` in the main folder and run `bash setup.sh` again |
+| A `.lat` file is not found | The lattice zip for your setting is missing, or you ran the setup script for another setting |
+| Scores far below the table | Run the setup script again. It must match the model you test |
+| CUDA errors on a new GPU | PyTorch 1.5.0 does not support recent GPUs. For testing, use `--device cpu` |
+
+If something else goes wrong, please open an issue with the command you ran and the full error.
+
+## Datasets
+
+* [SIGHUM](https://zenodo.org/records/803508)
+* [Hackathon](https://sanskritpanini.github.io/dataset.html)
 
 ## Citation
 If you use our tool, we'd appreciate if you cite our paper:

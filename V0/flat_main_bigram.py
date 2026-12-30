@@ -191,7 +191,7 @@ if args.device!='cpu':
     #device = torch.device('cuda:0')
     #device = torch.device('cpu')
 else:
-    device = torch.device('cpu')
+    device = 'cpu'  # fastNLP 0.5.0 does not accept torch.device('cpu') on a machine without a GPU
 
 print("device : ", device)
 
